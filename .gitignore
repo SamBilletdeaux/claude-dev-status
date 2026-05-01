@@ -1,0 +1,17 @@
+# Local config — never commit channel IDs, paths, etc.
+config.yaml
+
+# Local profiles (commit only sanitized examples)
+profiles/*.yaml
+!profiles/example.yaml
+
+# Runtime state
+state/
+*.log
+.lock
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

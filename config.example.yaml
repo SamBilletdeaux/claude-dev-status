@@ -1,0 +1,21 @@
+# Configuration for claude-dev-status.
+#
+# Copy this file to config.yaml and fill in values. config.yaml is gitignored.
+
+# Profile to use — path relative to repo root (or absolute).
+profile: profiles/example.yaml
+
+# Where to post results.
+output:
+  # Slack channel ID (preferred) or user ID for DM. Right-click in Slack →
+  # "Copy link" → the trailing token is the ID.
+  channel_id: C0XXXXXXX
+  # Display name, used in install script messages.
+  channel_name: '#your-channel'
+
+# Where to persist state between runs (last-seen timestamp, lockfile).
+# Default: ~/.local/state/claude-dev-status
+state_dir: ~/.local/state/claude-dev-status
+
+# Log file. The monitor and the launchd plist both write here.
+log_path: /tmp/claude-dev-status.log

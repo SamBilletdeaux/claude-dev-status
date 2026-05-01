@@ -1,0 +1,100 @@
+# Example profile — fictional "Acme Storefront" e-commerce app.
+#
+# Copy this file, rename to <your-product>.yaml, and replace values. See
+# profiles/README.md for the full schema.
+
+name: acme-storefront
+display_name: Acme Storefront
+
+# ---- Where the app lives ----
+dev_url: https://dev.acme-storefront.example.com
+auth:
+  type: okta
+  notes: |
+    Okta SSO + MFA. Cannot be automated — interactive login required on
+    first run.
+
+    Workflow: skill navigates to dev_url, gets redirected to Okta, pauses
+    and asks the user to complete login + MFA. Once authenticated, the
+    Playwright MCP browser context holds the session for the rest of the
+    Claude Code session (no re-login between route walks).
+
+    Okta session policy typically runs 8-24h, so subsequent same-day
+    sessions usually skip the MFA tap.
+
+# ---- Slack discovery ----
+discovery:
+  # The deploy bot channel — Grafana / your CD bot posts :rocket:/:x: events here.
+  deploy_channel:
+    id: C0XXXXXXX
+    name: acme-be-deployments
+
+  # Optional — channels where humans flag issues. Skill will only surface
+  # high-signal mentions, not dump messages.
+  chatter_channels:
+    - { id: C0YYYYYYY, name: acme-product-pod }
+    - { id: C0ZZZZZZZ, name: acme-eng-frontend }
+
+  # How far back to look for deploy events by default
+  default_lookback_hours: 24
+
+# ---- Deploy signal patterns ----
+# Named capture group `service` is what the skill uses to map to routes.
+deploy_signals:
+  success_regex: ':rocket: be-(?P<service>\S+) DEPLOYED to dev'
+  failure_regex: ':x: be-(?P<service>\S+) FAILED to dev'
+
+# ---- Routes to walk ----
+# Each route lists the backend services that affect it. When one of those
+# services ships, the skill adds this route to the walk list. Service names
+# must match the captured group from `deploy_signals.success_regex` — i.e.,
+# the part after `be-` in the deploy bot's success message.
+routes:
+  - path: /
+    name: Home
+    services: [catalog, accounts]
+
+  - path: /search
+    name: Search results
+    services: [search, catalog]
+
+  - path: /product/:id
+    name: Product detail
+    services: [catalog, reviews, recommendations]
+
+  - path: /cart
+    name: Shopping cart
+    services: [cart, accounts]
+
+  - path: /checkout
+    name: Checkout flow
+    services: [checkout, cart, payments, accounts]
+    # Example walk_blocker — the page renders but checkout submission
+    # requires real card data this monitor doesn't provide.
+    walk_blocker: requires_real_payment_method
+
+  - path: /account
+    name: Account dashboard
+    services: [accounts, orders]
+
+  - path: /admin
+    name: Admin panel
+    services: [accounts, catalog, orders]
+    # Admin role required — non-admin testers will see this as
+    # permission-walled, which is the correct categorization.
+
+  - path: /auth/callback
+    name: Auth callback
+    services: []
+    # Redirect target only. Skipped in normal walks.
+    skip_in_normal_walk: true
+
+# ---- Known noise to filter when categorizing ----
+# These won't count as errors when deciding shipped-and-working vs.
+# wired-but-broken. Keep this list minimal — false negatives are worse
+# than false positives.
+known_noise:
+  console:
+    - "Failed to load resource: /favicon.ico"
+  network:
+    - "/fonts/"
